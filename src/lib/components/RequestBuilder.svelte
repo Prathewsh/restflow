@@ -1,6 +1,13 @@
 <script>
-	import { collectionsStore, activeCollectionId, activeRequestId, updateActiveRequest, responseStore } from '../stores';
-	import { derived, writable, get } from 'svelte/store';
+	import {
+		collectionsStore,
+		activeCollectionId,
+		activeRequestId,
+		updateActiveRequest,
+		responseStore
+	} from '../stores';
+	import { derived } from 'svelte/store';
+	import { normalizeUrl, prepareRequest, sendRequest } from '../request.js';
 
 	const currentRequestStore = derived(
 		[collectionsStore, activeCollectionId, activeRequestId],
@@ -57,52 +64,16 @@
 	}
 
 	async function send() {
-		if (!request.url) return;
-		
+		if ($responseStore?.loading) return;
 		responseStore.set({ loading: true });
 		try {
-			let body;
-			let headers = { ...request.headers };
-
-			if (request.bodyType === 'raw') {
-				body = request.body;
-			}
-
-			if (request.bodyType === 'form') {
-				const fd = new FormData();
-				formFields.forEach((f) => {
-					if (f.key) fd.append(f.key, f.value);
-				});
-				body = fd;
-				// Browser will set the correct Content-Type for FormData
-				delete headers['Content-Type'];
-			}
-
-			const startTime = Date.now();
-			const res = await fetch(request.url, {
-				method: request.method,
-				headers,
-				body: ['GET', 'HEAD'].includes(request.method) ? null : body
-			});
-			const endTime = Date.now();
-
-			const text = await res.text();
-			let parsedBody = text;
-			try {
-				parsedBody = JSON.parse(text);
-			} catch (e) {
-				// not json
-			}
-
-			responseStore.set({
-				status: res.status,
-				statusText: res.statusText,
-				time: endTime - startTime,
-				headers: Object.fromEntries(res.headers.entries()),
-				body: parsedBody
-			});
-		} catch (e) {
-			responseStore.set({ error: e.message });
+			const url = normalizeUrl(request.url);
+			const options = prepareRequest(request, formFields);
+			request.url = url;
+			sync();
+			responseStore.set(await sendRequest(url, options));
+		} catch (error) {
+			responseStore.set({ error: error.message });
 		}
 	}
 </script>
@@ -110,10 +81,10 @@
 <div class="builder">
 	{#if $currentRequestStore}
 		<div class="request-header">
-			<input 
-				class="request-name-input" 
-				bind:value={request.name} 
-				on:input={sync} 
+			<input
+				class="request-name-input"
+				bind:value={request.name}
+				on:input={sync}
 				placeholder="Request Name"
 			/>
 		</div>
@@ -129,25 +100,35 @@
 				<option>OPTIONS</option>
 			</select>
 
-			<input 
-				class="url" 
-				bind:value={request.url} 
-				on:input={sync} 
+			<input
+				class="url"
+				bind:value={request.url}
+				on:input={sync}
 				placeholder="https://api.example.com/v1/resource"
 			/>
-			
-			<button class="send primary" on:click={send}>Send</button>
+
+			<button class="send primary" on:click={send} disabled={$responseStore?.loading}>
+				{$responseStore?.loading ? 'Sending…' : 'Send'}
+			</button>
 		</div>
 
 		<div class="tabs">
 			<button
 				class:active={request.bodyType === 'raw'}
-				on:click={() => { request.bodyType = 'raw'; sync(); }}>
+				on:click={() => {
+					request.bodyType = 'raw';
+					sync();
+				}}
+			>
 				Body (Raw)
 			</button>
 			<button
 				class:active={request.bodyType === 'form'}
-				on:click={() => { request.bodyType = 'form'; sync(); }}>
+				on:click={() => {
+					request.bodyType = 'form';
+					sync();
+				}}
+			>
 				Body (Form)
 			</button>
 		</div>
@@ -158,11 +139,12 @@
 					rows="10"
 					placeholder="Request Body (JSON, text, etc.)"
 					bind:value={request.body}
-					on:input={sync}>
+					on:input={sync}
+				>
 				</textarea>
 			{:else}
 				<div class="form">
-					{#each formFields as field, i}
+					{#each formFields as field, i (field)}
 						<div class="form-row">
 							<input placeholder="Key" bind:value={field.key} on:input={sync} />
 							<input placeholder="Value" bind:value={field.value} on:input={sync} />
@@ -170,9 +152,7 @@
 						</div>
 					{/each}
 
-					<button class="add" on:click={addField}>
-						+ Add Field
-					</button>
+					<button class="add" on:click={addField}> + Add Field </button>
 				</div>
 			{/if}
 		</div>

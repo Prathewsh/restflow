@@ -3,24 +3,20 @@
 
 	// Determine status class
 	$: statusClass =
-		$responseStore?.status >= 500 ? 'error'
-		: $responseStore?.status >= 400 ? 'warn'
-		: $responseStore?.status >= 200 ? 'ok'
-		: '';
+		$responseStore?.status >= 500
+			? 'error'
+			: $responseStore?.status >= 400
+				? 'warn'
+				: $responseStore?.status >= 200
+					? 'ok'
+					: '';
 
-	// Pretty JSON or fallback to plain text
-	$: prettyBody = '';
-	$: if ($responseStore?.body) {
-		if (typeof $responseStore.body === 'object') {
-			prettyBody = JSON.stringify($responseStore.body, null, 2);
-		} else {
-			try {
-				prettyBody = JSON.stringify(JSON.parse($responseStore.body), null, 2);
-			} catch {
-				prettyBody = $responseStore.body;
-			}
-		}
-	}
+	$: prettyBody =
+		$responseStore && 'body' in $responseStore
+			? typeof $responseStore.body === 'string'
+				? $responseStore.body
+				: JSON.stringify($responseStore.body, null, 2)
+			: '';
 </script>
 
 <div class="response">
@@ -29,26 +25,25 @@
 			<div class="empty-icon">↑</div>
 			<div class="empty-text">Enter a URL and click Send to get a response</div>
 		</div>
-
 	{:else if $responseStore.loading}
 		<div class="loading">
 			<div class="spinner"></div>
 			<span>Sending Request...</span>
 		</div>
-
 	{:else if $responseStore.error}
 		<div class="error-box">
 			<span class="label">Error:</span>
 			<span>{$responseStore.error}</span>
 		</div>
-
 	{:else}
 		<div class="meta">
 			<div class="meta-item">
 				<span class="label">Status:</span>
-				<span class="status {statusClass}">{$responseStore.status} {$responseStore.statusText || ''}</span>
+				<span class="status {statusClass}"
+					>{$responseStore.status} {$responseStore.statusText || ''}</span
+				>
 			</div>
-			{#if $responseStore.time}
+			{#if $responseStore.time !== undefined}
 				<div class="meta-item">
 					<span class="label">Time:</span>
 					<span class="value">{$responseStore.time} ms</span>
@@ -74,7 +69,8 @@
 
 	/* ---------- States ---------- */
 
-	.empty, .loading {
+	.empty,
+	.loading {
 		flex: 1;
 		display: flex;
 		flex-direction: column;
@@ -99,7 +95,9 @@
 	}
 
 	@keyframes spin {
-		to { transform: rotate(360deg); }
+		to {
+			transform: rotate(360deg);
+		}
 	}
 
 	/* ---------- Error ---------- */
@@ -144,9 +142,15 @@
 		font-weight: 600;
 	}
 
-	.status.ok { color: var(--ok); }
-	.status.warn { color: var(--warn); }
-	.status.error { color: var(--danger); }
+	.status.ok {
+		color: var(--ok);
+	}
+	.status.warn {
+		color: var(--warn);
+	}
+	.status.error {
+		color: var(--danger);
+	}
 
 	/* ---------- Body ---------- */
 
