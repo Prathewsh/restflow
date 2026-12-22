@@ -1,10 +1,12 @@
 <script>
+	import { dev } from '$app/environment';
 	import {
 		collectionsStore,
 		activeCollectionId,
 		activeRequestId,
 		updateActiveRequest,
-		responseStore
+		responseStore,
+		runRequest
 	} from '../stores';
 	import { derived } from 'svelte/store';
 	import { normalizeUrl, prepareRequest, sendRequest } from '../request.js';
@@ -27,6 +29,8 @@
 	};
 
 	let formFields = [];
+	let mode = 'browser';
+	let cloudKey = '';
 
 	$: if ($currentRequestStore) {
 		// Update local state when the active request changes in the store
@@ -63,18 +67,43 @@
 		sync();
 	}
 
-	async function send() {
-		if ($responseStore?.loading) return;
-		responseStore.set({ loading: true });
-		try {
+	function send() {
+		return runRequest(() => {
 			const url = normalizeUrl(request.url);
-			const options = prepareRequest(request, formFields);
+
 			request.url = url;
 			sync();
-			responseStore.set(await sendRequest(url, options));
-		} catch (error) {
-			responseStore.set({ error: error.message });
-		}
+			if (mode === 'cloud') {
+				if (!cloudKey.trim()) throw new Error('Enter your Cloud access key.');
+				return fetch('/api/proxy', {
+					method: 'POST',
+					credentials: 'omit',
+					redirect: 'error',
+					headers: {
+						'Content-Type': 'application/json',
+						Authorization: 'Bearer ' + cloudKey.trim()
+					},
+					body: JSON.stringify({ request, fields: formFields })
+				}).then((response) => {
+					if (!response.headers.get('content-type')?.includes('application/json'))
+						throw new Error('Cloud proxy returned HTTP ' + response.status);
+					return response.json();
+				});
+			}
+			if (dev && mode === 'local') {
+				return fetch('/__restflow/send', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					credentials: 'omit',
+					body: JSON.stringify({ request, fields: formFields })
+				}).then((response) => {
+					if (!response.headers.get('content-type')?.includes('application/json'))
+						throw new Error('Local mode requires RestFlow running on localhost via npm run dev.');
+					return response.json();
+				});
+			}
+			return sendRequest(url, prepareRequest(request, formFields));
+		});
 	}
 </script>
 
@@ -87,8 +116,23 @@
 				on:input={sync}
 				placeholder="Request Name"
 			/>
+			<select aria-label="Request mode" bind:value={mode}>
+				<option value="browser">Browser</option>
+				<option value="cloud">Cloud</option>
+				{#if dev}<option value="local">Local mode (Node)</option>{/if}
+			</select>
 		</div>
-
+		{#if mode === 'cloud'}
+			<label
+				>Send via RestFlow server <input
+					type="password"
+					autocomplete="off"
+					placeholder="Cloud access key"
+					aria-label="Cloud access key"
+					bind:value={cloudKey}
+				/></label
+			>
+		{/if}
 		<div class="top">
 			<select bind:value={request.method} on:change={sync}>
 				<option>GET</option>
@@ -174,10 +218,14 @@
 	}
 
 	.request-header {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 		margin-bottom: -8px;
 	}
 
 	.request-name-input {
+		min-width: 0;
 		background: none;
 		border: none;
 		font-size: 18px;

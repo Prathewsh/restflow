@@ -74,7 +74,7 @@ export async function sendRequest(url, options, fetcher = fetch, timeout = 30000
 			throw new Error('Request timed out. Check the URL or try again.');
 		if (error instanceof TypeError) {
 			throw new Error(
-				'Could not reach this URL. Check the address and connection. The API may block browser requests (CORS), have a certificate problem, or use HTTP while RestFlow uses HTTPS. Browser-blocked APIs need CORS enabled on the API or a desktop REST client.'
+				'Could not reach this URL. Check the address and connection. The API may block browser requests (CORS), have a certificate problem, or use HTTP while RestFlow uses HTTPS. For CORS errors, use Cloud mode for configured hosts or Local mode with npm run dev. Check before resending writes.'
 			);
 		}
 		throw error;

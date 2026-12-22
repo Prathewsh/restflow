@@ -1,9 +1,9 @@
 <script>
-	import { 
-		collectionsStore, 
-		activeCollectionId, 
-		activeRequestId, 
-		addCollection, 
+	import {
+		collectionsStore,
+		activeCollectionId,
+		activeRequestId,
+		addCollection,
 		addRequest,
 		deleteCollection,
 		renameCollection,
@@ -72,14 +72,14 @@
 		</div>
 
 		<div class="collections-list">
-			{#each $collectionsStore as col}
+			{#each $collectionsStore as col (col.id)}
 				<div class="collection-group">
-					<div 
-						class="collection-item" 
+					<div
+						class="collection-item"
 						class:active={$activeCollectionId === col.id && !$activeRequestId}
 					>
-						<span 
-							class="col-name" 
+						<span
+							class="col-name"
 							on:dblclick={() => handleRenameCollection(col.id, col.name)}
 							role="button"
 							tabindex="0"
@@ -88,31 +88,49 @@
 							{col.name}
 						</span>
 						<div class="actions">
-							<button class="action-btn" on:click|stopPropagation={() => handleRenameCollection(col.id, col.name)} title="Rename">✎</button>
-							<button class="action-btn" on:click|stopPropagation={() => handleDeleteCollection(col.id, col.name)} title="Delete">✕</button>
-							<button class="action-btn add-btn" on:click|stopPropagation={() => handleAddRequest(col.id)} title="Add Request">+</button>
+							<button
+								class="action-btn"
+								on:click|stopPropagation={() => handleRenameCollection(col.id, col.name)}
+								title="Rename">✎</button
+							>
+							<button
+								class="action-btn"
+								on:click|stopPropagation={() => handleDeleteCollection(col.id, col.name)}
+								title="Delete">✕</button
+							>
+							<button
+								class="action-btn add-btn"
+								on:click|stopPropagation={() => handleAddRequest(col.id)}
+								title="Add Request">+</button
+							>
 						</div>
 					</div>
 
 					<div class="requests-list">
-						{#each col.requests as req}
+						{#each col.requests as req (req.id)}
 							<div class="request-item-wrapper" class:active={$activeRequestId === req.id}>
 								<button
 									class="request-item-main"
+									on:dblclick|stopPropagation={() => handleRenameRequest(col.id, req.id, req.name)}
 									on:click={() => selectRequest(col.id, req.id)}
 									type="button"
 								>
 									<span class="method {req.method.toLowerCase()}">{req.method}</span>
-									<span 
-										class="req-name" 
-										on:dblclick|stopPropagation={() => handleRenameRequest(col.id, req.id, req.name)}
-									>
+									<span class="req-name">
 										{req.name || 'Untitled'}
 									</span>
 								</button>
 								<div class="req-actions">
-									<button class="action-btn" on:click|stopPropagation={() => handleRenameRequest(col.id, req.id, req.name)} title="Rename">✎</button>
-									<button class="action-btn danger" on:click|stopPropagation={() => handleDeleteRequest(col.id, req.id, req.name)} title="Delete">✕</button>
+									<button
+										class="action-btn"
+										on:click|stopPropagation={() => handleRenameRequest(col.id, req.id, req.name)}
+										title="Rename">✎</button
+									>
+									<button
+										class="action-btn danger"
+										on:click|stopPropagation={() => handleDeleteRequest(col.id, req.id, req.name)}
+										title="Delete">✕</button
+									>
 								</div>
 							</div>
 						{/each}
@@ -213,7 +231,8 @@
 		cursor: pointer;
 	}
 
-	.actions, .req-actions {
+	.actions,
+	.req-actions {
 		display: flex;
 		gap: 4px;
 		opacity: 0;
@@ -268,7 +287,8 @@
 	}
 
 	.request-item-wrapper.active {
-		background: var(--highlight);
+		background: var(--selection);
+		box-shadow: inset 2px 0 var(--highlight);
 	}
 
 	.request-item-main {
@@ -287,7 +307,7 @@
 	}
 
 	.request-item-wrapper.active .request-item-main {
-		color: var(--text);
+		color: #ededed;
 	}
 
 	.request-item-wrapper:hover .request-item-main {
@@ -306,11 +326,21 @@
 		flex-shrink: 0;
 	}
 
-	.method.get { color: #22c55e; }
-	.method.post { color: #eab308; }
-	.method.put { color: #3b82f6; }
-	.method.patch { color: #a855f7; }
-	.method.delete { color: #ef4444; }
+	.method.get {
+		color: var(--ok);
+	}
+	.method.post {
+		color: var(--warn);
+	}
+	.method.put {
+		color: #79c0ff;
+	}
+	.method.patch {
+		color: #d2a8ff;
+	}
+	.method.delete {
+		color: var(--danger);
+	}
 
 	.req-name {
 		white-space: nowrap;

@@ -1,25 +1,31 @@
 :root {
-	/* ---------- Core Surfaces ---------- */
-	--bg: #1f2127;
-	--panel: #1f2127;
-	--panel-2: #1a1c21;
+	/* VS Code 2026 Dark */
+	color-scheme: dark;
+	--bg: #121314;
+	--panel: #191a1b;
+	--panel-2: #121314;
+	--border: #333536;
+	--border-soft: #2a2b2c;
+	--text: #bfbfbf;
+	--muted: #999fa3;
+	--highlight: #48a0c7;
+	--highlight-soft: #ffffff14;
+	--selection: #276782dd;
+	--danger: #f48771;
+	--warn: #e5ba7d;
+	--ok: #7ee787;
+	accent-color: #297aa0;
+}
 
-	/* ---------- Borders ---------- */
-	--border: #2b2e35;
-	--border-soft: #26292f;
+::selection {
+	background: var(--selection);
+	color: white;
+}
 
-	/* ---------- Text ---------- */
-	--text: #e6e6e6;
-	--muted: #9aa0a6;
-
-	/* ---------- Highlight / Active ---------- */
-	--highlight: #3e4043;
-	--highlight-soft: rgba(62, 64, 67, 0.35);
-
-	/* ---------- Status ---------- */
-	--danger: #ef4444;
-	--warn: #f59e0b;
-	--ok: #22c55e;
+textarea,
+.url,
+pre {
+	color: #bbbebf;
 }
 
 /* ---------- Base ---------- */
@@ -39,7 +45,7 @@ body {
 .builder {
 	background: var(--panel);
 	border: 1px solid var(--border);
-	border-radius: 10px;
+	border-radius: 6px;
 }
 
 /* ---------- Inputs ---------- */
@@ -90,19 +96,19 @@ button:hover {
 }
 
 button:active {
-	background: var(--highlight);
+	background: var(--selection);
 }
 
 /* Primary (Send) */
 button.primary {
-	background: var(--highlight);
-	border-color: var(--highlight);
-	color: #111;
+	background: #297aa0;
+	border-color: #297aa0;
+	color: white;
 	font-weight: 600;
 }
 
 button.primary:hover {
-	filter: brightness(1.05);
+	background: #2b7da3;
 }
 
 /* Danger */
@@ -146,11 +152,10 @@ button.danger:hover {
 	border-bottom-color: var(--highlight);
 }
 
-/* No blue focus ring */
-.tabs button:focus,
+button:focus-visible,
 .tabs button:focus-visible {
-	outline: none;
-	box-shadow: none;
+	outline: 2px solid var(--highlight);
+	outline-offset: 2px;
 }
 
 /* ---------- Layout ---------- */
@@ -208,10 +213,10 @@ textarea {
 }
 
 *::-webkit-scrollbar-thumb {
-	background: #3a3d42;
+	background: #a8a9aa85;
 	border-radius: 8px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-	background: #4a4d52;
+	background: #a8a9aa90;
 }

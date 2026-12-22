@@ -5,25 +5,43 @@ const isBrowser = typeof window !== 'undefined';
 export const isHydrated = writable(false);
 
 const persist = (key, initialValue) => {
-	// Start with initialValue, but if we're in the browser, we'll try to load from localStorage
 	let data = initialValue;
-	
 	if (isBrowser) {
-		const storedValue = localStorage.getItem(key);
-		if (storedValue !== null) {
-			try {
-				data = JSON.parse(storedValue);
-			} catch (e) {
-				console.error(`Error parsing localStorage key "${key}":`, e);
+		try {
+			const raw = window.localStorage.getItem(key);
+			if (raw !== null) {
+				const saved = JSON.parse(raw);
+				if (
+					Array.isArray(initialValue)
+						? Array.isArray(saved) &&
+							saved.every(
+								(col) =>
+									Array.isArray(col?.requests) &&
+									col.requests.every((req) => typeof req?.method === 'string')
+							)
+						: saved === null || typeof saved === 'string'
+				)
+					data = saved;
 			}
+		} catch {
+			// Storage may be disabled or contain invalid JSON.
 		}
 	}
-
 	const store = writable(data);
 
 	if (isBrowser) {
+		// Svelte immediately emits the initial value. Only persist subsequent edits.
+		let initial = true;
 		store.subscribe((value) => {
-			localStorage.setItem(key, JSON.stringify(value));
+			if (initial) {
+				initial = false;
+				return;
+			}
+			try {
+				window.localStorage.setItem(key, JSON.stringify(value));
+			} catch {
+				console.warn('Restflow could not save changes to browser storage.');
+			}
 		});
 	}
 
@@ -67,6 +85,22 @@ export const activeCollectionId = persist('restflow_active_col', 'col-1');
 export const activeRequestId = persist('restflow_active_req', 'req-1');
 
 export const responseStore = writable(null);
+activeCollectionId.subscribe(() => responseStore.set(null));
+activeRequestId.subscribe(() => responseStore.set(null));
+
+export async function runRequest(execute) {
+	if (get(responseStore)?.loading) return;
+	const pending = { loading: true };
+	responseStore.set(pending);
+	let result;
+	try {
+		result = await execute();
+	} catch (error) {
+		result = { error: error.message };
+	}
+	// A selection change invalidates even a request we later switch back to.
+	if (get(responseStore) === pending) responseStore.set(result);
+}
 
 export function updateActiveRequest(update) {
 	const colId = get(activeCollectionId);
@@ -135,9 +169,7 @@ export function deleteCollection(id) {
 }
 
 export function renameCollection(id, name) {
-	collectionsStore.update((cols) =>
-		cols.map((c) => (c.id === id ? { ...c, name } : c))
-	);
+	collectionsStore.update((cols) => cols.map((c) => (c.id === id ? { ...c, name } : c)));
 }
 
 export function deleteRequest(colId, reqId) {
